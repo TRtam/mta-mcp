@@ -47,16 +47,21 @@ Requires Windows 10/11, MTA:SA 1.6 and Node.js 20 or newer.
 
    ```jsonc
    {
+     "$schema": "https://opencode.ai/config.json",
      "mcp": {
        "servers": {
          "mta": {
            "type": "local",
-           "command": ["node", "C:\\Users\\you\\projects\\mta-mcp\\dist\\index.js"]
+           "command": ["node", "C:\\Users\\you\\projects\\mta-mcp\\dist\\index.js"],
+           "cwd": "C:\\Users\\you\\projects\\mta-mcp"
          }
        }
      }
    }
    ```
+
+   `cwd` keeps relative screenshot and crop paths rooted in the mta-mcp
+   project even when OpenCode is opened in another workspace.
 
 6. Run the tests:
 
