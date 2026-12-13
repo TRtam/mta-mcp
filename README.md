@@ -68,20 +68,83 @@ Requires Windows 10/11, MTA:SA 1.6 and Node.js 20 or newer.
 
 All tools use the `mta_` prefix.
 
-- Process: `status`, `server_start`, `server_stop`, `client_start`,
-  `client_stop`, `shutdown_all`, `server_console`
-- Code and logs: `run_server_code`, `run_client_code`, `execute_command`,
-  `list_players`, `get_logs`, `client_logs`, `client_script_logs`
-- Resources: `deploy_bridge`, `validate_resource`, `deploy_resource`,
-  `resource_info`, `resource_start`, `resource_stop`, `resource_restart`
-- Resource API: `call_export`, `trigger_event`, `run_resource_tests`
-- Player: `player_spawn`, `client_fade_camera`, `client_control`,
-  `client_walk`
-- Input: `desktop_window`, `desktop_focus`, `desktop_cursor`, `desktop_move`,
-  `desktop_click`, `desktop_mouse`, `desktop_key`, `desktop_type`
-- Screenshots: `screenshot`, `screenshot_pixel`, `screenshot_crop`,
-  `screenshot_compare`
-- Checks: `wait_for`, `run_scenario`, `run_scenario_file`
+### Process and logs
+
+| Tool | What it does |
+| --- | --- |
+| `mta_status` | Reports the HTTP port, bridge ping, managed server PID, client processes and configured ports. |
+| `mta_server_start` | Starts the server, waits for its HTTP port, starts the bridge and sends the ACL request. |
+| `mta_server_stop` | Stops the server this MCP started; refuses servers it does not manage. |
+| `mta_server_console` | Writes a command to the managed server console, such as `start`, `stop` or `refresh`. |
+| `mta_client_start` | Opens `mtasa://127.0.0.1:<port>` and waits for the client process. |
+| `mta_client_stop` | Kills the configured MTA client processes. |
+| `mta_shutdown_all` | Stops the configured client and managed server; SIGINT/SIGTERM use the same cleanup. |
+| `mta_get_logs` | Returns the last lines of the server log. |
+| `mta_client_logs` | Returns the last lines of the client console log. |
+| `mta_client_script_logs` | Returns client script log lines, optionally errors only and filtered by resource. |
+| `mta_deploy_bridge` | Copies the bridge resource into the server and writes the configured API key into its `meta.xml`. |
+
+### Code and players
+
+| Tool | What it does |
+| --- | --- |
+| `mta_run_server_code` | Runs a Lua function body on the server and returns its values. |
+| `mta_run_client_code` | Runs a Lua function body on a connected client, waiting for the client bridge if needed. |
+| `mta_execute_command` | Runs a server command handler as a player. |
+| `mta_list_players` | Lists connected players with their names and serials. |
+
+### Resources
+
+| Tool | What it does |
+| --- | --- |
+| `mta_resource_start` | Starts a resource by name. |
+| `mta_resource_stop` | Stops a resource by name; the bridge refuses to stop itself. |
+| `mta_resource_restart` | Restarts a resource by name; the bridge refuses to restart itself. |
+| `mta_validate_resource` | Compiles every Lua file with Lua 5.1 and checks the files referenced by `meta.xml`. |
+| `mta_deploy_resource` | Validates, copies, refreshes, starts or restarts a resource and reports its state and load errors. |
+| `mta_resource_info` | Reports the resource path, file count, meta scripts and exports, runtime state and live exports. |
+| `mta_run_resource_tests` | Calls a test export, extracts pass/fail counts and captures new client Lua errors. |
+| `mta_call_export` | Calls a resource export on the server or client with JSON arguments and returns its values. |
+| `mta_trigger_event` | Triggers a local, server-to-client or client-to-server event with JSON arguments. |
+
+### Player and camera
+
+| Tool | What it does |
+| --- | --- |
+| `mta_player_spawn` | Spawns a player, targets the camera and fades the client camera in. |
+| `mta_client_fade_camera` | Fades the client camera in or out. |
+| `mta_client_control` | Holds or releases an MTA control through `setControlState`. |
+| `mta_client_walk` | Holds a movement control for a duration and returns the position before and after. |
+
+### Desktop input
+
+| Tool | What it does |
+| --- | --- |
+| `mta_desktop_window` | Returns window handles, position, size and foreground state. |
+| `mta_desktop_focus` | Brings the MTA game window to the foreground. |
+| `mta_desktop_cursor` | Returns the current absolute cursor position. |
+| `mta_desktop_move` | Moves the cursor to absolute screen coordinates. |
+| `mta_desktop_click` | Clicks left, right or middle at the cursor or given coordinates, with optional double click. |
+| `mta_desktop_mouse` | Holds or releases a mouse button for dragging. |
+| `mta_desktop_key` | Presses, holds or releases a letter, digit, F1-F24 or named key. |
+| `mta_desktop_type` | Types Unicode text; newlines and tabs become Enter and Tab. |
+
+### Screenshots
+
+| Tool | What it does |
+| --- | --- |
+| `mta_screenshot` | Captures the focused game window to a PNG and returns the image and brightness. |
+| `mta_screenshot_pixel` | Reads one RGBA pixel from a PNG. |
+| `mta_screenshot_crop` | Copies a rectangle of a PNG into a new image. |
+| `mta_screenshot_compare` | Compares two PNGs and reports changed pixels, fraction, mean delta and bounding box. |
+
+### Checks and scenarios
+
+| Tool | What it does |
+| --- | --- |
+| `mta_wait_for` | Polls for log text, an online player, a client position, window brightness or a client error. |
+| `mta_run_scenario` | Runs ordered steps and returns step results; screenshot steps are returned as images. |
+| `mta_run_scenario_file` | Runs a JSON scenario file and optionally overrides `stopOnError`, `failOnClientErrors` and the report path. |
 
 ## Notes
 
