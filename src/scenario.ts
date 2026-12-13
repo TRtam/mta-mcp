@@ -29,7 +29,7 @@ import {
   getWindowInfo,
   keyEvent,
   mouseButton,
-  moveCursor,
+  moveCursorSmooth,
   typeText,
   type KeyState,
   type MouseButtonState,
@@ -103,6 +103,7 @@ export const scenarioStepSchema = z.object({
   z: z.number().optional(),
   button: z.enum(["left", "right", "middle"]).optional(),
   double: z.boolean().optional(),
+  smooth: z.boolean().optional(),
   lines: z.number().int().min(1).max(2000).optional(),
   path: z.string().optional(),
   method: z.enum(["auto", "client", "desktop"]).optional(),
@@ -212,14 +213,19 @@ export async function runScenarioStep(
       return focusWindow(config);
 
     case "move":
-      return moveCursor(required(step.x, "x"), required(step.y, "y"));
+      return moveCursorSmooth(config, required(step.x, "x"), required(step.y, "y"), {
+        smooth: step.smooth,
+        durationMs: step.durationMs,
+      });
 
     case "click": {
       const hasPosition = step.x !== undefined && step.y !== undefined;
-      return clickMouse(step.button ?? "left", {
+      return clickMouse(config, step.button ?? "left", {
         x: hasPosition ? step.x : undefined,
         y: hasPosition ? step.y : undefined,
         double: step.double,
+        smooth: step.smooth,
+        durationMs: step.durationMs,
       });
     }
 

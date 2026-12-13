@@ -95,3 +95,48 @@ test("rejects a key with characters that are unsafe for meta.xml", (t) => {
 
   assert.throws(() => loadConfig(), /may only contain/);
 });
+
+test("uses the desktop cursor defaults", (t) => {
+  temporaryConfig(t);
+  withApiKey(t, undefined);
+
+  const config = loadConfig();
+
+  assert.equal(config.desktop.smoothCursor, true);
+  assert.equal(config.desktop.smoothCursorMs, 200);
+});
+
+test("reads cursor smoothing from the environment", (t) => {
+  temporaryConfig(t);
+  withApiKey(t, undefined);
+  const previousSmooth = process.env.MTA_MCP_CURSOR_SMOOTH;
+  const previousMs = process.env.MTA_MCP_CURSOR_SMOOTH_MS;
+  process.env.MTA_MCP_CURSOR_SMOOTH = "0";
+  process.env.MTA_MCP_CURSOR_SMOOTH_MS = "50";
+
+  t.after(() => {
+    if (previousSmooth === undefined) delete process.env.MTA_MCP_CURSOR_SMOOTH;
+    else process.env.MTA_MCP_CURSOR_SMOOTH = previousSmooth;
+    if (previousMs === undefined) delete process.env.MTA_MCP_CURSOR_SMOOTH_MS;
+    else process.env.MTA_MCP_CURSOR_SMOOTH_MS = previousMs;
+  });
+
+  const config = loadConfig();
+
+  assert.equal(config.desktop.smoothCursor, false);
+  assert.equal(config.desktop.smoothCursorMs, 50);
+});
+
+test("rejects an invalid cursor smoothing boolean", (t) => {
+  temporaryConfig(t);
+  withApiKey(t, undefined);
+  const previous = process.env.MTA_MCP_CURSOR_SMOOTH;
+  process.env.MTA_MCP_CURSOR_SMOOTH = "sometimes";
+
+  t.after(() => {
+    if (previous === undefined) delete process.env.MTA_MCP_CURSOR_SMOOTH;
+    else process.env.MTA_MCP_CURSOR_SMOOTH = previous;
+  });
+
+  assert.throws(() => loadConfig(), /must be a boolean/);
+});

@@ -123,8 +123,8 @@ All tools use the `mta_` prefix.
 | `mta_desktop_window` | Returns window handles, position, size and foreground state. |
 | `mta_desktop_focus` | Brings the MTA game window to the foreground. |
 | `mta_desktop_cursor` | Returns the current absolute cursor position. |
-| `mta_desktop_move` | Moves the cursor to absolute screen coordinates. |
-| `mta_desktop_click` | Clicks left, right or middle at the cursor or given coordinates, with optional double click. |
+| `mta_desktop_move` | Moves the cursor to absolute screen coordinates with an ease-in-out curve; `smooth: false` or `durationMs: 0` moves instantly. |
+| `mta_desktop_click` | Clicks left, right or middle at the cursor or given coordinates, with optional double click. Coordinate moves use cursor smoothing. |
 | `mta_desktop_mouse` | Holds or releases a mouse button for dragging. |
 | `mta_desktop_key` | Presses, holds or releases a letter, digit, F1-F24 or named key. |
 | `mta_desktop_type` | Types Unicode text; newlines and tabs become Enter and Tab. |
@@ -153,6 +153,9 @@ All tools use the `mta_` prefix.
   The API key is a bearer token, not encryption.
 - Screenshots capture the focused game window. They prefer `CopyFromScreen`
   because `PrintWindow` can miss the dx layer.
+- Cursor moves are eased over 200 ms by default. Set `desktop.smoothCursor` to
+  `false` or `MTA_MCP_CURSOR_SMOOTH=0` for instant movement. Change the duration
+  with `desktop.smoothCursorMs` or `MTA_MCP_CURSOR_SMOOTH_MS`.
 - `mta_client_stop` and `mta_shutdown_all` stop the configured client processes.
 - One client is supported.
 

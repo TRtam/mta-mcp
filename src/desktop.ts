@@ -3,7 +3,9 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import koffi from "koffi";
 import type { Config } from "./config.js";
+import { easeInOutCubic } from "./easing.js";
 import { resolveKey } from "./keys.js";
+import { sleep } from "./time.js";
 
 // ---------------------------------------------------------------------------
 // Win32 input through koffi
@@ -95,12 +97,92 @@ export function getCursorPosition(): { x: number; y: number } {
     }
 }
 
-export function moveCursor(x: number, y: number): { x: number; y: number } {
+let cursorMoveGeneration = 0;
+
+function setCursorPosition(x: number, y: number): void {
     if (!SetCursorPos(Math.round(x), Math.round(y))) {
         throw new Error("SetCursorPos failed.");
     }
+}
+
+export function moveCursor(x: number, y: number): { x: number; y: number } {
+    cursorMoveGeneration++;
+    setCursorPosition(x, y);
 
     return { x: Math.round(x), y: Math.round(y) };
+}
+
+export interface MoveCursorOptions {
+    smooth?: boolean;
+    durationMs?: number;
+}
+
+export interface MoveCursorResult {
+    x: number;
+    y: number;
+    smoothed: boolean;
+    durationMs: number;
+    cancelled?: boolean;
+}
+
+/** Moves the cursor with an ease-in-out curve, or instantly when disabled. */
+export async function moveCursorSmooth(
+    config: Config,
+    x: number,
+    y: number,
+    options: MoveCursorOptions = {},
+): Promise<MoveCursorResult> {
+    const targetX = Math.round(x);
+    const targetY = Math.round(y);
+    const smooth = options.smooth ?? config.desktop.smoothCursor;
+    const duration = Math.max(0, Math.min(10000, options.durationMs ?? config.desktop.smoothCursorMs));
+
+    if (!smooth || duration <= 0) {
+        moveCursor(targetX, targetY);
+        return { x: targetX, y: targetY, smoothed: false, durationMs: 0 };
+    }
+
+    const start = getCursorPosition();
+    if (start.x === targetX && start.y === targetY) {
+        return { x: targetX, y: targetY, smoothed: false, durationMs: 0 };
+    }
+
+    const generation = ++cursorMoveGeneration;
+    const startedAt = Date.now();
+    const steps = Math.max(1, Math.ceil(duration / 16));
+    const stepMs = duration / steps;
+
+    for (let step = 0; step < steps; step++) {
+        if (generation !== cursorMoveGeneration) {
+            const current = getCursorPosition();
+            return {
+                x: current.x,
+                y: current.y,
+                smoothed: false,
+                durationMs: Date.now() - startedAt,
+                cancelled: true,
+            };
+        }
+
+        const progress = Math.min(1, (Date.now() - startedAt) / duration);
+        const eased = easeInOutCubic(progress);
+        setCursorPosition(
+            start.x + (targetX - start.x) * eased,
+            start.y + (targetY - start.y) * eased,
+        );
+
+        if (progress >= 1) {
+            break;
+        }
+
+        await sleep(stepMs);
+    }
+
+    if (generation === cursorMoveGeneration) {
+        setCursorPosition(targetX, targetY);
+    }
+
+    return { x: targetX, y: targetY, smoothed: true, durationMs: Date.now() - startedAt };
 }
 
 export function mouseButton(button: MouseButton, state: MouseButtonState): MouseButton {
@@ -135,24 +217,57 @@ export function mouseButton(button: MouseButton, state: MouseButtonState): Mouse
     return button;
 }
 
+export interface ClickOptions {
+    x?: number;
+    y?: number;
+    double?: boolean;
+    smooth?: boolean;
+    durationMs?: number;
+}
+
+export interface ClickResult {
+    button: MouseButton;
+    x?: number;
+    y?: number;
+    double: boolean;
+    smoothed: boolean;
+    moveMs: number;
+}
+
 export async function clickMouse(
+    config: Config,
     button: MouseButton = "left",
-    options: { x?: number; y?: number; double?: boolean } = {},
-): Promise<{ button: MouseButton; x?: number; y?: number; double: boolean }> {
+    options: ClickOptions = {},
+): Promise<ClickResult> {
+    let smoothed = false;
+    let moveMs = 0;
+
     if (typeof options.x === "number" && typeof options.y === "number") {
-        moveCursor(options.x, options.y);
+        const move = await moveCursorSmooth(config, options.x, options.y, {
+            smooth: options.smooth,
+            durationMs: options.durationMs,
+        });
+        smoothed = move.smoothed;
+        moveMs = move.durationMs;
     }
 
     mouseButton(button, "down");
     mouseButton(button, "up");
 
     if (options.double) {
-        await new Promise((resolve) => setTimeout(resolve, 80));
+        await sleep(80);
         mouseButton(button, "down");
         mouseButton(button, "up");
     }
 
-    return { button, x: options.x, y: options.y, double: options.double === true };
+    return {
+        button,
+        x: options.x,
+        y: options.y,
+        double: options.double === true,
+        smoothed,
+        moveMs,
+    };
 }
 
 // ---------------------------------------------------------------------------

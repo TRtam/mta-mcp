@@ -24,6 +24,7 @@ function configWithLog(filePath: string): Config {
       scriptLogFile: filePath,
     },
     bridge: { host: "127.0.0.1", port: 0, apiKey: "", resourceName: "", timeoutMs: 1, clientTimeoutMs: 1 },
+    desktop: { smoothCursor: false, smoothCursorMs: 0 },
   };
 }
 

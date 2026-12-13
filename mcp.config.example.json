@@ -19,5 +19,9 @@
     "resourceName": "mtamcpbridge",
     "timeoutMs": 10000,
     "clientTimeoutMs": 20000
+  },
+  "desktop": {
+    "smoothCursor": true,
+    "smoothCursorMs": 200
   }
 }

@@ -28,10 +28,16 @@ export interface BridgeConfig {
   clientTimeoutMs: number;
 }
 
+export interface DesktopConfig {
+  smoothCursor: boolean;
+  smoothCursorMs: number;
+}
+
 export interface Config {
   server: ServerConfig;
   client: ClientConfig;
   bridge: BridgeConfig;
+  desktop: DesktopConfig;
 }
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +70,10 @@ const defaults: Config = {
     timeoutMs: 10000,
     clientTimeoutMs: 20000,
   },
+  desktop: {
+    smoothCursor: true,
+    smoothCursorMs: 200,
+  },
 };
 
 const legacyApiKey = "mta-mcp-local-dev-key";
@@ -73,6 +83,7 @@ interface RawConfig {
   server?: Partial<ServerConfig>;
   client?: Partial<ClientConfig>;
   bridge?: Partial<BridgeConfig>;
+  desktop?: Partial<DesktopConfig>;
 }
 
 function readConfigFile(filePath: string): RawConfig {
@@ -125,6 +136,7 @@ export function loadConfig(): Config {
   const server = { ...defaults.server, ...raw.server };
   const client = { ...defaults.client, ...raw.client };
   const bridge = { ...defaults.bridge, ...raw.bridge };
+  const desktop = { ...defaults.desktop, ...raw.desktop };
 
   if (server.logFile === defaults.server.logFile && server.directory !== defaults.server.directory) {
     server.logFile = path.join(server.directory, "mods", "deathmatch", "logs", "server.log");
@@ -204,5 +216,27 @@ export function loadConfig(): Config {
     bridge.clientTimeoutMs = clientTimeout;
   }
 
-  return { server, client, bridge };
+  if (process.env.MTA_MCP_CURSOR_SMOOTH !== undefined) {
+    const value = process.env.MTA_MCP_CURSOR_SMOOTH.trim().toLowerCase();
+    if (value === "1" || value === "true" || value === "on" || value === "yes") {
+      desktop.smoothCursor = true;
+    } else if (value === "0" || value === "false" || value === "off" || value === "no") {
+      desktop.smoothCursor = false;
+    } else {
+      throw new Error(`MTA_MCP_CURSOR_SMOOTH must be a boolean, got "${process.env.MTA_MCP_CURSOR_SMOOTH}"`);
+    }
+  }
+  const smoothCursorMs = numberFromEnv("MTA_MCP_CURSOR_SMOOTH_MS");
+  if (smoothCursorMs !== undefined) {
+    desktop.smoothCursorMs = smoothCursorMs;
+  }
+
+  if (typeof desktop.smoothCursor !== "boolean") {
+    throw new Error("desktop.smoothCursor must be a boolean.");
+  }
+  if (!Number.isFinite(desktop.smoothCursorMs) || desktop.smoothCursorMs < 0 || desktop.smoothCursorMs > 10000) {
+    throw new Error("desktop.smoothCursorMs must be a number between 0 and 10000.");
+  }
+
+  return { server, client, bridge, desktop };
 }

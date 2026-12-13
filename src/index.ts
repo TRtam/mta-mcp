@@ -26,7 +26,7 @@ import {
   getWindowInfo,
   keyEvent,
   mouseButton,
-  moveCursor,
+  moveCursorSmooth,
   typeText,
   type KeyState,
 } from "./desktop.js";
@@ -480,13 +480,17 @@ server.registerTool(
   "mta_desktop_move",
   {
     title: "Move mouse cursor",
-    description: "Moves the mouse cursor to absolute screen coordinates.",
+    description:
+      "Moves the mouse cursor to absolute screen coordinates with an ease-in-out curve. Set smooth to false or durationMs to 0 for an instant move.",
     inputSchema: {
       x: z.number().describe("Absolute screen X."),
       y: z.number().describe("Absolute screen Y."),
+      smooth: z.boolean().optional().describe("Override desktop.smoothCursor for this move."),
+      durationMs: z.number().int().min(0).max(10000).optional().describe("Override desktop.smoothCursorMs. 0 moves instantly."),
     },
   },
-  async ({ x, y }) => runTool(async () => moveCursor(x, y)),
+  async ({ x, y, smooth, durationMs }) =>
+    runTool(async () => moveCursorSmooth(config, x, y, { smooth, durationMs })),
 );
 
 server.registerTool(
@@ -494,21 +498,25 @@ server.registerTool(
   {
     title: "Click mouse",
     description:
-      "Clicks a mouse button at the current cursor position, or at the given coordinates. Focus the MTA window first.",
+      "Clicks a mouse button at the current cursor position, or at the given coordinates. Coordinates move with the cursor smoothing setting. Focus the MTA window first.",
     inputSchema: {
       button: z.enum(["left", "right", "middle"]).optional().describe("Defaults to left."),
       x: z.number().optional().describe("Optional absolute screen X."),
       y: z.number().optional().describe("Optional absolute screen Y."),
       double: z.boolean().optional().describe("Double click."),
+      smooth: z.boolean().optional().describe("Override desktop.smoothCursor for the move to the click."),
+      durationMs: z.number().int().min(0).max(10000).optional().describe("Override desktop.smoothCursorMs. 0 moves instantly."),
     },
   },
-  async ({ button, x, y, double }) =>
+  async ({ button, x, y, double, smooth, durationMs }) =>
     runTool(async () => {
       const hasPosition = x !== undefined && y !== undefined;
-      return clickMouse(button ?? "left", {
+      return clickMouse(config, button ?? "left", {
         x: hasPosition ? x : undefined,
         y: hasPosition ? y : undefined,
         double,
+        smooth,
+        durationMs,
       });
     }),
 );
