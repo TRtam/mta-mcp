@@ -1,0 +1,8 @@
+node_modules/
+dist/
+mcp.config.json
+.mta-backup/
+showcase/
+screenshots/
+reports/
+*.log

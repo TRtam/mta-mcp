@@ -1,0 +1,23 @@
+{
+  "server": {
+    "directory": "C:\\Program Files (x86)\\MTA San Andreas 1.6\\server",
+    "executable": "MTA Server.exe",
+    "port": 22003,
+    "resourceName": "mtamcpbridge"
+  },
+  "client": {
+    "executable": "C:\\Program Files (x86)\\MTA San Andreas 1.6\\Multi Theft Auto.exe",
+    "processNames": ["gta_sa.exe", "Multi Theft Auto.exe"],
+    "screenshotsDirectory": "C:\\Program Files (x86)\\MTA San Andreas 1.6\\screenshots",
+    "consoleLogFile": "C:\\Program Files (x86)\\MTA San Andreas 1.6\\MTA\\logs\\console.log",
+    "scriptLogFile": "C:\\Program Files (x86)\\MTA San Andreas 1.6\\MTA\\logs\\clientscript.log"
+  },
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 22005,
+    "apiKey": "",
+    "resourceName": "mtamcpbridge",
+    "timeoutMs": 10000,
+    "clientTimeoutMs": 20000
+  }
+}
